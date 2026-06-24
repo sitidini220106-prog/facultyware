@@ -210,7 +210,8 @@ INSERT INTO `event_attendances` (`id`, `event_registration_id`, `checked_in_at`,
 CREATE TABLE `event_committee_members` (
   `id` bigint UNSIGNED NOT NULL,
   `event_id` bigint UNSIGNED NOT NULL,
-  `employee_id` bigint UNSIGNED NOT NULL,
+  `name` varchar(255) NULL,
+  `employee_id` bigint UNSIGNED NULL,
   `role` varchar(255) NOT NULL,
   `is_leader` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
@@ -221,9 +222,9 @@ CREATE TABLE `event_committee_members` (
 -- Dumping data for table `event_committee_members`
 --
 
-INSERT INTO `event_committee_members` (`id`, `event_id`, `employee_id`, `role`, `is_leader`, `created_at`, `updated_at`) VALUES
-(1, 12, 1, 'panitia media dan informasi', 0, '2026-06-24 00:12:49', '2026-06-24 00:12:49'),
-(2, 11, 1, 'panitia media dan informasi', 0, '2026-06-24 00:37:18', '2026-06-24 00:37:18');
+INSERT INTO `event_committee_members` (`id`, `event_id`, `name`, `employee_id`, `role`, `is_leader`, `created_at`, `updated_at`) VALUES
+(1, 12, NULL, 1, 'panitia media dan informasi', 0, '2026-06-24 00:12:49', '2026-06-24 00:12:49'),
+(2, 11, NULL, 1, 'panitia media dan informasi', 0, '2026-06-24 00:37:18', '2026-06-24 00:37:18');
 
 -- --------------------------------------------------------
 
@@ -660,7 +661,6 @@ ALTER TABLE `event_attendances`
 -- Constraints for table `event_committee_members`
 --
 ALTER TABLE `event_committee_members`
-  ADD CONSTRAINT `event_committee_members_employee_id_foreign` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
   ADD CONSTRAINT `event_committee_members_event_id_foreign` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`);
 
 --
