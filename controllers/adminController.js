@@ -278,7 +278,22 @@ exports.panitiaIndex = async (req, res, next) => {
     const [events] = await db.query(
       `
         SELECT
-          ev.*,
+          ev.id,
+          ev.title,
+          ev.slug,
+          ev.description,
+          ev.event_type,
+          ev.delivery_mode,
+          ev.start_date,
+          ev.end_date,
+          ev.status,
+          ev.created_by,
+          ev.created_by_id,
+          ev.published_by_id,
+          ev.created_at,
+          ev.updated_at,
+          ev.venue,
+          ev.quota,
           COUNT(ecm.id) AS total_panitia
         FROM events ev
         LEFT JOIN event_committee_members ecm ON ecm.event_id = ev.id
