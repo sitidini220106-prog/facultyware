@@ -77,6 +77,26 @@
           </div>
         <% } %>
 
+        <!-- Quota status bar -->
+        <% const quotaFull = members.length >= committeeQuota; %>
+        <div class="rounded-md border <%= quotaFull ? 'border-amber-300 bg-amber-50' : 'border-border bg-muted/40' %> px-4 py-3 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-sm">
+            <span class="font-medium">Kuota Panitia:</span>
+            <span class="<%= quotaFull ? 'text-amber-700 font-semibold' : 'text-foreground' %>">
+              <%= members.length %> / <%= committeeQuota %> anggota
+            </span>
+          </div>
+          <% if (quotaFull) { %>
+            <span class="text-xs font-semibold text-amber-700 bg-amber-100 border border-amber-300 rounded px-2 py-0.5">
+              Kuota Penuh
+            </span>
+          <% } else { %>
+            <span class="text-xs text-muted-foreground">
+              Sisa: <%= committeeQuota - members.length %> slot
+            </span>
+          <% } %>
+        </div>
+
         <!-- FITUR 4: Tambah anggota panitia -->
         <div data-slot="card" class="rounded-xl border border-border bg-card text-card-foreground shadow-md">
           <div class="p-6 border-b border-border">
@@ -84,6 +104,11 @@
             <p class="text-sm text-muted-foreground mt-1">
               Ketik nama panitia dan tentukan perannya pada event ini.
             </p>
+            <% if (quotaFull) { %>
+              <p class="text-xs text-amber-700 mt-2 font-medium">
+                ⚠ Kuota panitia sudah penuh. Hapus anggota yang ada atau ubah kuota di pengaturan event untuk menambah lebih banyak.
+              </p>
+            <% } %>
           </div>
 
           <form action="/admin/events/<%= event.id %>/panitia/add" method="POST" class="p-6">
@@ -156,7 +181,7 @@
             <div>
               <h2 class="text-xl font-bold tracking-tight">Daftar Panitia</h2>
               <p class="text-sm text-muted-foreground mt-1">
-                <%= members.length %> anggota panitia terdaftar pada event ini.
+                <%= members.length %> / <%= committeeQuota %> anggota panitia terdaftar pada event ini.
               </p>
             </div>
 

@@ -166,6 +166,21 @@
               </div>
             </div>
 
+            <div>
+              <label class="text-sm font-medium block mb-1.5" for="committee_quota">Kuota Panitia</label>
+              <input
+                type="number"
+                id="committee_quota"
+                name="committee_quota"
+                min="1"
+                value="<%= event.committee_quota != null ? event.committee_quota : 10 %>"
+                class="w-full h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs"
+              />
+              <p class="text-xs text-muted-foreground mt-1">
+                Jumlah maksimal anggota panitia yang dapat ditambahkan ke event ini. Default: 10.
+              </p>
+            </div>
+
             <div class="flex gap-3 pt-2">
               <button
                 type="submit"
