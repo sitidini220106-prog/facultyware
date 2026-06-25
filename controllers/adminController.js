@@ -179,6 +179,9 @@ exports.updateEvent = async (req, res, next) => {
     const endDate = req.body.end_date || event.end_date;
     const venue = req.body.venue || event.venue || null;
     const quota = req.body.quota ? parseInt(req.body.quota, 10) : event.quota;
+    const committeeQuota = req.body.committee_quota
+      ? parseInt(req.body.committee_quota, 10)
+      : (event.committee_quota != null ? event.committee_quota : 10);
 
     await db.query(
       `
@@ -192,6 +195,7 @@ exports.updateEvent = async (req, res, next) => {
           end_date = ?,
           venue = ?,
           quota = ?,
+          committee_quota = ?,
           updated_at = NOW()
         WHERE id = ?
       `,
@@ -204,6 +208,7 @@ exports.updateEvent = async (req, res, next) => {
         endDate,
         venue,
         quota,
+        committeeQuota,
         eventId
       ]
     );
@@ -321,6 +326,9 @@ exports.committeePage = async (req, res, next) => {
       });
     }
 
+    // Resolve committee_quota: use the event's own value if set, otherwise default to 10
+    const committeeQuota = event.committee_quota != null ? event.committee_quota : 10;
+
     const [members] = await db.query(
       `
         SELECT
@@ -339,6 +347,7 @@ exports.committeePage = async (req, res, next) => {
     res.render('admin/committee', {
       event,
       members,
+      committeeQuota,
       success: req.query.success,
       error: req.query.error
     });
@@ -366,6 +375,7 @@ exports.addCommitteeMember = async (req, res, next) => {
       return res.redirect(`/admin/events/${eventId}/panitia?error=Nama dan peran wajib diisi`);
     }
 
+    // Check for duplicate name
     const [existing] = await db.query(
       'SELECT id FROM event_committee_members WHERE event_id = ? AND LOWER(name) = LOWER(?)',
       [eventId, name]
@@ -373,6 +383,37 @@ exports.addCommitteeMember = async (req, res, next) => {
 
     if (existing.length > 0) {
       return res.redirect(`/admin/events/${eventId}/panitia?error=Nama ini sudah menjadi panitia event ini`);
+    }
+
+    // Check leader uniqueness: only 1 leader allowed per event
+    if (isLeader === 1) {
+      const [leaderRows] = await db.query(
+        'SELECT id FROM event_committee_members WHERE event_id = ? AND is_leader = 1 LIMIT 1',
+        [eventId]
+      );
+      if (leaderRows.length > 0) {
+        return res.redirect(
+          `/admin/events/${eventId}/panitia?error=${encodeURIComponent(
+            'Ketua panitia sudah ada untuk event ini. Hanya boleh 1 ketua per event.'
+          )}`
+        );
+      }
+    }
+
+    // Check committee quota
+    const committeeQuota = event.committee_quota != null ? event.committee_quota : 10;
+    const [countRows] = await db.query(
+      'SELECT COUNT(*) AS total FROM event_committee_members WHERE event_id = ?',
+      [eventId]
+    );
+    const currentCount = countRows[0].total;
+
+    if (currentCount >= committeeQuota) {
+      return res.redirect(
+        `/admin/events/${eventId}/panitia?error=${encodeURIComponent(
+          `Kuota panitia untuk event ini sudah penuh (max: ${committeeQuota} anggota)`
+        )}`
+      );
     }
 
     await db.query(
@@ -400,6 +441,21 @@ exports.updateCommitteeMember = async (req, res, next) => {
 
     if (!name || !role) {
       return res.redirect(`/admin/events/${eventId}/panitia?error=Nama dan peran wajib diisi`);
+    }
+
+    // Check leader uniqueness: if promoting this member to leader, ensure no other leader exists
+    if (isLeader === 1) {
+      const [leaderRows] = await db.query(
+        'SELECT id FROM event_committee_members WHERE event_id = ? AND is_leader = 1 AND id != ? LIMIT 1',
+        [eventId, memberId]
+      );
+      if (leaderRows.length > 0) {
+        return res.redirect(
+          `/admin/events/${eventId}/panitia?error=${encodeURIComponent(
+            'Ketua panitia sudah ada untuk event ini. Hanya boleh 1 ketua per event.'
+          )}`
+        );
+      }
     }
 
     await db.query(
@@ -474,13 +530,20 @@ exports.importCommittee = async (req, res, next) => {
     }
 
     const [existingRows] = await db.query(
-      'SELECT name FROM event_committee_members WHERE event_id = ?',
+      'SELECT name, is_leader FROM event_committee_members WHERE event_id = ?',
       [eventId]
     );
     const existingNames = new Set(existingRows.map((r) => String(r.name || '').toLowerCase().trim()));
 
+    // Determine current state for quota and leader checks
+    const committeeQuota = event.committee_quota != null ? event.committee_quota : 10;
+    let currentCount = existingRows.length;
+    let leaderExists = existingRows.some((r) => r.is_leader === 1);
+
     let added = 0;
     let skippedDuplicate = 0;
+    let skippedQuota = 0;
+    let skippedLeader = 0;
 
     for (const row of rows) {
       const nameKey = row.name.toLowerCase().trim();
@@ -488,6 +551,20 @@ exports.importCommittee = async (req, res, next) => {
       if (existingNames.has(nameKey)) {
         skippedDuplicate += 1;
         continue;
+      }
+
+      // Enforce quota: stop importing if quota is already reached
+      if (currentCount >= committeeQuota) {
+        skippedQuota += 1;
+        continue;
+      }
+
+      // Enforce leader uniqueness: skip rows that try to add a second leader
+      const rowIsLeader = row.is_leader ? 1 : 0;
+      if (rowIsLeader === 1 && leaderExists) {
+        skippedLeader += 1;
+        // Demote to regular member and still import (don't waste the slot)
+        row.is_leader = 0;
       }
 
       await db.query(
@@ -500,13 +577,17 @@ exports.importCommittee = async (req, res, next) => {
       );
 
       existingNames.add(nameKey);
+      currentCount += 1;
+      if (row.is_leader) leaderExists = true;
       added += 1;
     }
 
     const messageParts = [`${added} panitia berhasil diimpor`];
     if (skippedDuplicate > 0) messageParts.push(`${skippedDuplicate} dilewati (sudah terdaftar)`);
+    if (skippedQuota > 0) messageParts.push(`${skippedQuota} dilewati (kuota penuh, max: ${committeeQuota} anggota)`);
+    if (skippedLeader > 0) messageParts.push(`${skippedLeader} diubah menjadi anggota biasa (ketua sudah ada)`);
 
-    const queryParam = skippedDuplicate > 0 && added === 0 ? 'error' : 'success';
+    const queryParam = added === 0 ? 'error' : 'success';
 
     res.redirect(`/admin/events/${eventId}/panitia?${queryParam}=${encodeURIComponent(messageParts.join('. '))}`);
   } catch (err) {
