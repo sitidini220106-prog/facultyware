@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title || "Pilih Role Login" %> - FTI Event Management</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f6f7fb;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .select-wrapper {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .brand p {
+      margin: 10px 0 0;
+      color: #6b7280;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .role-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .role-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 28px 20px 24px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .role-card:hover {
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+      border-color: #c7d2fe;
+      transform: translateY(-2px);
+    }
+
+    .role-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 14px;
+    }
+
+    .role-icon.admin   { background: #eef2ff; }
+    .role-icon.peserta { background: #f0fdf4; }
+    .role-icon.panitia { background: #fff7ed; }
+
+    .role-card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .role-card p {
+      margin: 0;
+      font-size: 12px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .role-card .role-btn {
+      margin-top: 18px;
+      padding: 8px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      color: #ffffff;
+    }
+
+    .role-card.admin-card   .role-btn { background: #4338ca; }
+    .role-card.peserta-card .role-btn { background: #16a34a; }
+    .role-card.panitia-card .role-btn { background: #ea580c; }
+  </style>
+</head>
+
+<body>
+  <div class="select-wrapper">
+    <div class="brand">
+      <div class="brand-badge">FTI Event Management</div>
+      <h1>Masuk sebagai</h1>
+      <p>Pilih peran Anda untuk melanjutkan ke halaman login yang sesuai.</p>
+    </div>
+
+    <div class="role-grid">
+      <!-- Admin -->
+      <a href="/login-admin" class="role-card admin-card">
+        <div class="role-icon admin">🛡️</div>
+        <h2>Admin</h2>
+        <p>Kelola event, panitia, sertifikat, dan laporan.</p>
+        <span class="role-btn">Login Admin</span>
+      </a>
+
+      <!-- Peserta -->
+      <a href="/login-peserta" class="role-card peserta-card">
+        <div class="role-icon peserta">🎓</div>
+        <h2>Peserta</h2>
+        <p>Daftar event, lihat tiket, dan unduh sertifikat.</p>
+        <span class="role-btn">Login Peserta</span>
+      </a>
+
+      <!-- Panitia -->
+      <a href="/login-panitia" class="role-card panitia-card">
+        <div class="role-icon panitia">📋</div>
+        <h2>Panitia</h2>
+        <p>Kelola operasional event, absensi, dan check-in.</p>
+        <span class="role-btn">Login Panitia</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>
